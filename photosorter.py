@@ -6,6 +6,7 @@ import tkinter as tk
 import tkinter.filedialog
 import exifread
 import json
+import geopy
 import unidecode
 import argparse
 
@@ -429,6 +430,8 @@ def process_directory(
         photo_pathnames[i] = os.path.abspath(photo_pathnames[i])
         photo_pathname = photo_pathnames[i]
 
+        print(f"Processing {photo_pathname}... ({i}/{len(photo_pathnames)})")
+
         try:
             exif_data = exifread.process_file(open(photo_pathname, "rb"))
 
@@ -459,23 +462,31 @@ def process_directory(
                     + (latitude_dms[2].real / 3600)
                 )
                 # Get full adress
-                location = geolocator.reverse(f"{latitude_decimal},{longitude_decimal}")
-                if location is not None:
-                    if "country" in location.raw["address"]:
-                        country = location.raw["address"]["country"]
+                print(f"Getting address for file {photo_pathname} ...", end="")
+                try:
+                    location = geolocator.reverse(query=(latitude_decimal,longitude_decimal), timeout=3)
+                    
+                    if location is not None:
+                        print("OK !")
+                        if "country" in location.raw["address"]:
+                            country = location.raw["address"]["country"]
+                        else:
+                            country = ""
+                        # Make name path-proof
+                        country = path_safe_name(country)
+                        if "town" in location.raw["address"]:
+                            town = location.raw["address"]["town"]
+                        elif "village" in location.raw["address"]:
+                            town = location.raw["address"]["village"]
+                        elif "municipality" in location.raw["address"]:
+                            town = location.raw["address"]["municipality"]
+                        else:
+                            town = ""
+                        town = path_safe_name(town)
                     else:
-                        country = ""
-                    # Make name path-proof
-                    country = path_safe_name(country)
-                    if "town" in location.raw["address"]:
-                        town = location.raw["address"]["town"]
-                    elif "village" in location.raw["address"]:
-                        town = location.raw["address"]["village"]
-                    elif "municipality" in location.raw["address"]:
-                        town = location.raw["address"]["municipality"]
-                    else:
-                        town = ""
-                    town = path_safe_name(town)
+                        print("OK (But location is None)")
+                except geopy.exc.GeocoderTimedOut:
+                    print("Error !")
 
             # Recover datetime object, fallback to date of creation of file if exif tag absent
             datetime_from_exif = True
