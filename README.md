@@ -57,19 +57,21 @@ python3 photosorter.py
 ```
 
 Or directly :
+
 ```shell
 python3 photosorter.py path/to/my/photos
 ```
 
-
 The executable `photosorter` can be compiled to a single executable with [pyinstaller](https://pypi.org/project/pyinstaller/) :
 
 - On linux :
+
 ```shell
 
 ```
 
 - On windows :
+
 ```shell
 pyinstaller --clean --onefile --paths .venv\Lib\site-packages --paths . --name "photosorter" photosorter.py
 ```
