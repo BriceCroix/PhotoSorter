@@ -2,6 +2,7 @@ import os
 import re
 import sys
 import glob
+from time import sleep
 import tkinter as tk
 import tkinter.filedialog
 import exifread
@@ -353,6 +354,7 @@ class PhotoSorterGui(tk.Tk):
             self.suffix.get(),
             SortByDir(self.sort_by_dir.get()),
             self.fallback_datetime.get(),
+            language="en" if self.language == Translator.Language.ENGLISH else "fr",
         )
         self.enable_disable(self.start_btn, True)
         self.enable_disable(self.revert_btn, True)
@@ -415,6 +417,7 @@ def process_directory(
     suffix: str = "",
     sort_by_dir: SortByDir = SortByDir.SORT_BY_NONE,
     datetime_fallback_os: bool = False,
+    language: str = "en",
 ):
     # Match all jpeg files
     photo_pathnames = []
@@ -461,11 +464,17 @@ def process_directory(
                     + (latitude_dms[1] / 60)
                     + (latitude_dms[2].real / 3600)
                 )
-                # Get full adress
+                # Get full address
                 print(f"Getting address for file {photo_pathname} ...", end="")
                 try:
-                    location = geolocator.reverse(query=(latitude_decimal,longitude_decimal), timeout=3)
-                    
+                    # Nominatim guidelines forbid more than one request per second.
+                    sleep(1.05)
+                    location = geolocator.reverse(
+                        query=(latitude_decimal, longitude_decimal),
+                        timeout=3,
+                        language=language,
+                    )
+
                     if location is not None:
                         print("OK !")
                         if "country" in location.raw["address"]:
