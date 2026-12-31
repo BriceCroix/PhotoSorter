@@ -464,6 +464,11 @@ def process_directory(
                     + (latitude_dms[1] / 60)
                     + (latitude_dms[2].real / 3600)
                 )
+                if (
+                    "GPS GPSLatitudeRef" in exif_data.keys()
+                    and exif_data["GPS GPSLatitudeRef"].values == "S"
+                ):
+                    latitude_decimal = -latitude_decimal
                 # Get full address
                 print(f"Getting address for file {photo_pathname} ...", end="")
                 try:
